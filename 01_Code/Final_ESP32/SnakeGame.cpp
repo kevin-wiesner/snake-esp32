@@ -119,8 +119,8 @@ void SnakeGame::move() {
   bool ate = (newHead.r == food.r && newHead.c == food.c);
   Point oldTail = snake[length - 1];
 
-  if (ate) {
-    // verlängern
+  if (ate && length < MAX_LEN) {
+    // verlängern (nie ueber die Array-Groesse hinaus)
     for (int i = length; i > 0; i--) {
       snake[i] = snake[i - 1];
     }
