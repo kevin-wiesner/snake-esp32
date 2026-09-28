@@ -1,0 +1,25 @@
+# EAGLE: Sicherungskopien, Projektdateien, Fertigungsdaten
+*.s#*
+*.b#*
+*.l#*
+*.pro
+*.epf
+*.cbf
+*.BOA
+*.BOT
+*.DRD
+*.SMB
+*.SMT
+*.SPT
+*.SST
+*.TOP
+*.dri
+*.gpi
+
+# LTspice
+*.raw
+*.log
+
+# System
+.DS_Store
+._*
