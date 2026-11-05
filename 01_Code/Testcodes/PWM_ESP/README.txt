@@ -1,4 +1,4 @@
-PWM-Test (LEDC) — Hinweis zur Boardversion
+PWM-Test (LEDC): Hinweis zur Boardversion
 
 Die Funktionen ledcSetup() und ledcAttachPin() gibt es nur im ESP32-Boardpaket 2.x.
 Ab Version 3.0 wurden sie durch ledcAttach() ersetzt. Mit einem 3.x-Paket bricht
