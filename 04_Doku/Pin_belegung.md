@@ -151,3 +151,23 @@ Belegt: 0, 2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 23, 25, 26, 27, 32, 33, 
 Frei: 22, 34, 35 (34 und 35 nur als Eingang)
 
 GPIO 6–11 sind beim ESP32 mit dem internen Flash verbunden und dürfen nicht benutzt werden.
+
+---
+
+## 8. Fertigboard ESP32-2432S028R (November 2026)
+
+Für `01_Code/CYD_ESP32-2432S028R/`. Display, Touch und Hintergrundbeleuchtung liegen auf denselben GPIOs wie im Steckbrett-Aufbau (Abschnitte 1, 2 und 4), `User_Setup.h` gilt unverändert.
+
+| Funktion | GPIO | Unterschied zum Steckbrett |
+|---|---|---|
+| Display ILI9341 (HSPI) | SCLK 14, MOSI 13, MISO 12, CS 15, DC 2, Reset an EN | keiner |
+| Hintergrundbeleuchtung | 21 (PWM) | keiner |
+| Touch XPT2046 (VSPI) | CLK 25, DIN 32, DO 39, CS 33, IRQ 36 | keiner |
+| microSD (VSPI) | SCK 18, MOSI 23, MISO 19, CS 5 | gleich, deshalb derselbe Konflikt mit dem Touch (Abschnitt 5); der Highscore liegt in dieser Fassung im Flash |
+| Lautsprecher-Verstärker | 26 (DAC-Ausgang) | Buzzer lag an 4 |
+| RGB-LED (aktiv LOW) | R 4, G 16, B 17 | dort lagen Buzzer und die Taster links/rechts |
+| Taster | BOOT = 0, RESET = EN | Richtungstaster 26/27/16/17 entfallen |
+| Lichtsensor | 34 | – |
+| frei | 22, 27, 35 (35 nur Eingang) | – |
+
+Quelle: Pinout des Boards (mischianti.org, witnessmenow/ESP32-Cheap-Yellow-Display); Display, Touch, Hintergrundbeleuchtung, Lautsprecher und BOOT-Taste am laufenden Gerät geprüft (07.11.2026).

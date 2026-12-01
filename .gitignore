@@ -23,3 +23,6 @@
 # System
 .DS_Store
 ._*
+
+# --- PlatformIO-Bauordner (01_Code/CYD_ESP32-2432S028R) ---
+.pio/
