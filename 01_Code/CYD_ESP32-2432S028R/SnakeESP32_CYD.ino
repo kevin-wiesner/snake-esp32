@@ -3,7 +3,7 @@
 //   - Buzzer liegt am Verstärker des Boards (GPIO 26) statt an GPIO 4
 //   - keine Richtungstaster: Lenken per Touch (war schon drin), Pause/Menü = BOOT-Taste (GPIO 0)
 //   - Highscore im Flash (Preferences/NVS) statt SD-Karte: auf dem Board teilen sich SD-Karte
-//     und Touch den VSPI-Bus (vgl. README "Gefundene Fehler", Punkt 1)
+//     und Touch den VSPI-Bus (Haupt-README, Bekannte Fehler und Korrekturen, Punkt 8)
 //   - CYD_INVERT: Farben invertieren für die Board-Variante mit Micro-USB + USB-C (ST7789)
 // Pins von Display und Touch sind unverändert (User_Setup.h gilt weiter).
 #include <SPI.h>
@@ -19,7 +19,7 @@
 // TFT
 TFT_eSPI tft = TFT_eSPI();
 
-// Touch XPT2046 (wie dein funktionierender Test)
+// Touch XPT2046 (Pins wie im funktionierenden Touch-Test)
 #define XPT2046_IRQ  36
 #define XPT2046_MOSI 32
 #define XPT2046_MISO 39

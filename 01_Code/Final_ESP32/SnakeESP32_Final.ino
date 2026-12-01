@@ -60,6 +60,8 @@ void setupPWM() {
   ledcWrite(BACKLIGHT_CH, brightness);
 }
 
+int lastPause = 1;   // letzter Zustand der Pause-Taste (Flanke)
+
 // ---------- Buttons im Spiel ----------
 void handleButtonsGame() {
   static int lu = 1, ld = 1, ll = 1, lr = 1;
@@ -149,7 +151,6 @@ void setup() {
 
 void loop() {
   // Pause-Button Edge
-  static int lastPause = 1;
   int p = digitalRead(BTN_PAUSE);
   bool pausePressed = (p == 0 && lastPause == 1);
   lastPause = p;
@@ -262,6 +263,7 @@ void loop() {
   unsigned long t0 = millis();
   while (millis() - t0 < (unsigned long)game.speed) {
     if (game.isGameOver()) break;
+    if (digitalRead(BTN_PAUSE) == 0 && lastPause == 1) break;   // Pause sofort im nächsten Durchlauf
     handleButtonsGame();
     handleTouchGame();
     delay(5);

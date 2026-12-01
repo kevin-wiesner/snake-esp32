@@ -53,25 +53,25 @@ Statt den Steckbrett-Aufbau neu zu verdrahten, läuft die Firmware jetzt auf dem
 - Die Richtungstaster entfallen (ihre Pins sind auf dem Board belegt), gelenkt wird per Touch; Pause und Menü über die BOOT-Taste.
 - Ton über den Verstärker des Boards an GPIO 26: Sinus aus dem Kosinus-Generator des ESP32-DAC statt PWM-Rechteck – ein Rechteck kam am Verstärker nur als Knacken an. Lautstärke in vier Stufen.
 - Highscore im Flash (Preferences/NVS) statt auf SD-Karte; damit ist der SPI-Konflikt (Bekannte Fehler, Punkt 8) umgangen.
-- Startbild, RGB-LED (grün beim Apfel, rot bei Game Over), Touch-Abfrage auch während der Schrittpause, Menü-Tipp nur bei neuer Berührung, volles Spielfeld = gewonnen.
+- Startbild, RGB-LED (grün beim Apfel, rot bei Game Over).
 - Zwei Bauformen des Boards: nur Micro-USB (ILI9341) und Micro-USB + USB-C (ST7789, Farben invertiert, Compiler-Schalter `CYD_INVERT`).
 
 Flashen mit der Arduino IDE (Boardpaket 2.0.17 oder 3.x, `01_Code/User_Setup.h` in der TFT_eSPI-Bibliothek) oder mit PlatformIO (`platformio.ini` im Ordner, keine Bibliotheksdatei nötig). Beim Hochladen die BOOT-Taste gedrückt halten – der automatische Reset in den Download-Modus funktioniert bei diesem Board nicht.
 
-Jede geänderte Zeile gegenüber `Final_ESP32` steht in `01_Code/CYD_ESP32-2432S028R/README.md`.
+Alle Board-Unterschiede gegenüber `Final_ESP32` stehen in `01_Code/CYD_ESP32-2432S028R/README.md`. Die Korrekturen der Spiellogik (Bekannte Fehler 1 bis 6) gelten für beide Fassungen.
 
 ## Bekannte Fehler und Korrekturen
 
 ### Firmware
 
-Behoben in `Final_ESP32` und in der Fertigboard-Fassung, Spiellogik zusätzlich am PC mit Testfällen geprüft:
+Behoben in `Final_ESP32` und in der Fertigboard-Fassung:
 
 1. **Array-Überlauf im Schlangen-Speicher.** `MAX_LEN` war als `uint8_t` deklariert, 20 × 15 = 300 wurde dabei zu 44. Jetzt `uint16_t` mit Längenprüfung. In älteren Ständen unter `01_Code/Versionen/` steckt der Fehler noch.
 2. **Falsches Game Over am Schwanzende.** Zog der Kopf auf das Feld, das das Schwanzende im selben Schritt frei macht, zählte das als Selbstbiss. Jetzt wird das Schwanzende nur geprüft, wenn die Schlange gerade frisst.
 3. **Zweite schnelle Eingabe ging verloren.** Zwei Richtungswechsel innerhalb eines Schritts (z. B. hoch und gleich danach links) werden jetzt nacheinander ausgeführt. Umkehren in die eigene Richtung bleibt gesperrt.
 4. **Volles Spielfeld.** `spawnFood()` suchte endlos ein freies Feld. Jetzt endet das Spiel mit „YOU WIN“.
 5. **Touch im Menü ohne Flanke.** Ein Antippen schaltete Skin, Hintergrund oder Schwierigkeit mehrmals weiter. Jetzt zählt nur eine neue Berührung, die Schieber reagieren weiter beim Ziehen.
-6. **Kurze Tastendrücke gingen verloren.** Taster und Touch wurden nur einmal pro Schritt gelesen. Jetzt auch während der Schrittpause.
+6. **Kurze Tastendrücke gingen verloren.** Taster und Touch wurden nur einmal pro Schritt gelesen. Jetzt werden sie auch während der Schrittpause abgefragt, die Pause-Taste wirkt sofort.
 7. **Lautstärke über das Tastverhältnis** (Steckbrett-Fassung). Ein Piezo ist bei 50 % Tastverhältnis am lautesten, darüber wird er leiser. Der Lautstärkeregler geht jetzt nur noch bis 50 %. Auf dem Fertigboard kommt der Ton als Sinus aus dem DAC.
 
 Offen, nur beim Steckbrett-Aufbau:

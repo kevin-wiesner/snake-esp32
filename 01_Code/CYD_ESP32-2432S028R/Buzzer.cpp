@@ -47,15 +47,15 @@ void Buzzer::setVolume(int vol) {
   _volume = vol;
 }
 
-// Ton mit Frequenz freq fuer ms Millisekunden (blockierend, wie vorher)
+// Ton mit Frequenz freq für ms Millisekunden (blockierend, wie vorher)
 void Buzzer::beep(uint16_t freq, int ms) {
   if (_volume <= 0) return;
 
   if (_dacChannel >= 0) {
-    // Lautstaerke 1..255 -> Amplitude 1/8, 1/4, 1/2, 1/1 (mehr Stufen hat der Generator nicht)
+    // Lautstärke 1..255 -> Amplitude 1/8, 1/4, 1/2, 1/1 (mehr Stufen hat der Generator nicht)
     int stufe = (_volume >= 192) ? 0 : (_volume >= 128) ? 1 : (_volume >= 64) ? 2 : 3;
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
-    if (s_dc) { dac_oneshot_del_channel(s_dc); s_dc = NULL; }   // Pin fuer den Generator freigeben
+    if (s_dc) { dac_oneshot_del_channel(s_dc); s_dc = NULL; }   // Pin für den Generator freigeben
     dac_cosine_config_t cfg = {};
     cfg.chan_id = (dac_channel_t)_dacChannel;
     cfg.freq_hz = freq;
@@ -85,20 +85,22 @@ void Buzzer::beep(uint16_t freq, int ms) {
     dac_cw_generator_enable();
     delay(ms);
     dac_cw_generator_disable();
-    dac_output_voltage(ch, 128);               // zurueck auf Ruhepegel
+    dac_output_voltage(ch, 128);               // zurück auf Ruhepegel
 #endif
     return;
   }
 
-  // Testaufbau (PWM): Tastgrad = Lautstaerke, wie in der Urfassung
+  // Testaufbau (PWM): Ein Piezo ist bei 50 % Tastverhältnis am lautesten,
+  // deshalb Lautstärke 0–255 auf 0–128 abbilden (8 Bit)
+  int duty = map(_volume, 0, 255, 0, 128);
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
   ledcWriteTone(_pin, freq);
-  ledcWrite(_pin, _volume * 4);
+  ledcWrite(_pin, duty);
   delay(ms);
   ledcWrite(_pin, 0);
 #else
   ledcWriteTone(_channel, freq);
-  ledcWrite(_channel, _volume);
+  ledcWrite(_channel, duty);
   delay(ms);
   ledcWrite(_channel, 0);
 #endif
@@ -115,5 +117,5 @@ void Buzzer::playStart() {
 }
 
 void Buzzer::playDie() {
-  beep(400, 150);     // tiefer als beim Fressen, damit das Spielende hoerbar anders ist
+  beep(400, 150);     // tiefer als beim Fressen, damit das Spielende hörbar anders ist
 }

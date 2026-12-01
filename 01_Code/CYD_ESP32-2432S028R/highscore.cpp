@@ -3,7 +3,7 @@
 
 // Speicherung im Flash des ESP32 (NVS) statt auf SD-Karte.
 // Grund (Board ESP32-2432S028R): SD-Karte und Touch hängen dort beide am VSPI-Bus,
-// siehe README "Gefundene Fehler", Punkt 1. Gleiche Schnittstelle wie vorher.
+// siehe Haupt-README, Bekannte Fehler und Korrekturen, Punkt 8. Gleiche Schnittstelle wie vorher.
 
 static const char* NVS_NAMESPACE = "snake";
 static const char* NVS_KEY       = "hs";
