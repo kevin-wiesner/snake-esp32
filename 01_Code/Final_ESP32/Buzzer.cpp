@@ -19,7 +19,9 @@ void Buzzer::setVolume(int vol) {
 void Buzzer::beepShort(int ms) {
   if (_volume <= 0) return;
 
-  int duty = _volume;      // direkt als Duty benutzen
+  // Ein Piezo ist bei 50 % Tastverhältnis am lautesten, darüber wird er leiser.
+  // Deshalb 0–255 auf 0–128 abbilden.
+  int duty = map(_volume, 0, 255, 0, 128);
   ledcWrite(_channel, duty);
   delay(ms);
   ledcWrite(_channel, 0);

@@ -245,9 +245,6 @@ void loop() {
     return;
   }
 
-  handleButtonsGame();
-  handleTouchGame();
-
   game.update();
 
   // Sounds nach Update
@@ -260,5 +257,13 @@ void loop() {
     game.newDiedFlag = false;
   }
 
-  delay(game.speed);
+  // Schrittpause: Taster und Touch werden währenddessen weiter abgefragt,
+  // damit auch kurze Drücke ankommen
+  unsigned long t0 = millis();
+  while (millis() - t0 < (unsigned long)game.speed) {
+    if (game.isGameOver()) break;
+    handleButtonsGame();
+    handleTouchGame();
+    delay(5);
+  }
 }

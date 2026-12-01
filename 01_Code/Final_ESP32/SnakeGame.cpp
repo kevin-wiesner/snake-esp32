@@ -11,6 +11,7 @@ void SnakeGame::init() {
 void SnakeGame::reset() {
   gameOver  = false;
   paused    = false;
+  won       = false;
   score     = 0;
   newAteFlag  = false;
   newDiedFlag = false;
@@ -26,8 +27,8 @@ void SnakeGame::reset() {
   snake[1] = { sr, sc - 1 };
   snake[2] = { sr, sc - 2 };
 
-  dir     = DIR_RIGHT;
-  nextDir = DIR_RIGHT;
+  dir    = DIR_RIGHT;
+  queued = 0;
 
   // Feld leeren
   for (int r = 0; r < ROWS; r++) {
@@ -72,9 +73,11 @@ void SnakeGame::spawnFood() {
 }
 
 void SnakeGame::setDirection(Direction d) {
-  // Gegenteil verhindern
-  if (abs((int)d - (int)dir) == 2) return;
-  nextDir = d;
+  // Vergleich mit der zuletzt gemerkten Richtung: so gehen zwei schnelle
+  // Eingaben innerhalb eines Schritts nicht verloren, Umkehren bleibt gesperrt
+  Direction last = (queued > 0) ? dirQueue[queued - 1] : dir;
+  if (d == last || abs((int)d - (int)last) == 2) return;
+  if (queued < 2) dirQueue[queued++] = d;
 }
 
 void SnakeGame::move() {
@@ -82,7 +85,11 @@ void SnakeGame::move() {
   newDiedFlag = false;
 
   Point newHead = snake[0];
-  dir = nextDir;
+  if (queued > 0) {
+    dir = dirQueue[0];
+    dirQueue[0] = dirQueue[1];
+    queued--;
+  }
 
   switch (dir) {
     case DIR_UP:    newHead.r--; break;
@@ -103,8 +110,12 @@ void SnakeGame::move() {
     return;
   }
 
-  // Selbstbiss
-  for (int i = 0; i < length; i++) {
+  bool ate = (newHead.r == food.r && newHead.c == food.c);
+
+  // Selbstbiss. Ohne Fressen rückt das Schwanzende im selben Schritt weiter,
+  // sein Feld ist dann frei und zählt nicht.
+  int checkLen = ate ? length : length - 1;
+  for (int i = 0; i < checkLen; i++) {
     if (snake[i].r == newHead.r && snake[i].c == newHead.c) {
       gameOver   = true;
       newDiedFlag = true;
@@ -116,11 +127,10 @@ void SnakeGame::move() {
     }
   }
 
-  bool ate = (newHead.r == food.r && newHead.c == food.c);
   Point oldTail = snake[length - 1];
 
   if (ate && length < MAX_LEN) {
-    // verlängern (nie ueber die Array-Groesse hinaus)
+    // verlängern (nie über die Array-Größe hinaus)
     for (int i = length; i > 0; i--) {
       snake[i] = snake[i - 1];
     }
@@ -130,6 +140,15 @@ void SnakeGame::move() {
 
     newAteFlag = true;
 
+    if (length >= MAX_LEN) {      // Feld voll: gewonnen, sonst käme spawnFood() nie zurück
+      won         = true;
+      gameOver    = true;
+      finishFlag  = true;
+      lastScore   = score;
+      lastTimeSec = getElapsedSeconds();
+      drawGameOverScreen();
+      return;
+    }
     spawnFood();
     drawFood(food.r, food.c);
   } else {
@@ -248,10 +267,10 @@ void SnakeGame::drawGameOverScreen() {
 
   tft->setTextDatum(MC_DATUM);
 
-  // GAME OVER in rot
+  // GAME OVER in rot (bzw. YOU WIN in grün, wenn das Feld voll ist)
   tft->setTextSize(3);
-  tft->setTextColor(TFT_RED, bgColor);
-  tft->drawString("GAME OVER", SCREEN_WIDTH/2, SCREEN_HEIGHT/2 - 50);
+  tft->setTextColor(won ? TFT_GREEN : TFT_RED, bgColor);
+  tft->drawString(won ? "YOU WIN" : "GAME OVER", SCREEN_WIDTH/2, SCREEN_HEIGHT/2 - 50);
 
   // Score + Zeit in weiß
   drawTimeAndScoreLine(SCREEN_WIDTH/2, SCREEN_HEIGHT/2 - 10);

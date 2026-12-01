@@ -65,18 +65,20 @@ private:
   uint8_t  bgMode     = 0;      // 0 = plain, 1 = checker, 2 = dark
 
   static const uint16_t FOOD_COLOR = TFT_RED;
-  static const uint16_t MAX_LEN    = ROWS * COLS;   // 300 Felder; als uint8_t lief der Wert auf 44 ueber
+  static const uint16_t MAX_LEN    = ROWS * COLS;   // 300 Felder
 
   Point    snake[MAX_LEN];
   uint16_t length = 0;
 
   Direction dir;
-  Direction nextDir;
+  Direction dirQueue[2];      // bis zu zwei Richtungswechsel pro Schritt merken
+  uint8_t   queued = 0;
 
   Point food;
 
   bool gameOver = false;
   bool paused   = false;
+  bool won      = false;    // Feld komplett gefüllt
 
   int   score   = 0;
   unsigned long startTime = 0;

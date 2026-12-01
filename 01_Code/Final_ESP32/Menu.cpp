@@ -260,9 +260,9 @@ void Menu::handleTouchSelectItem(int tx, int ty) {
 
   int yStart = 35;
   int itemH  = 30;
-  if (ty < yStart) return;
+  if (ty < yStart - itemH / 2) return;   // Trefferzone auf den Text zentriert
 
-  int idx = (ty - yStart) / itemH;
+  int idx = (ty - yStart + itemH / 2) / itemH;
   if (idx < 0 || idx >= MENU_COUNT) return;
 
   if (idx != selected) {
@@ -322,11 +322,17 @@ void Menu::update(bool up, bool down, bool left, bool right, bool pause,
 {
   resumeFlag = false;
 
-  // Touch: zuerst auswerten
+  // Touch: zuerst auswerten. Auswahl und Umschalten nur bei neuer Berührung,
+  // die Schieberegler reagieren weiter beim Ziehen.
+  static bool lastTouch = false;
+  bool touchEdge = touch && !lastTouch;
+  lastTouch = touch;
   if (touch) {
     if (tx < PANEL_X) {
-      handleTouchSelectItem(tx, ty);
-    } else {
+      if (touchEdge) handleTouchSelectItem(tx, ty);
+    } else if (selected == MENU_BRIGHTNESS || selected == MENU_VOLUME) {
+      handleTouchRightPanel(tx, ty);
+    } else if (touchEdge) {
       handleTouchRightPanel(tx, ty);
     }
   }

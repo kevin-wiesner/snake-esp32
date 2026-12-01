@@ -2,7 +2,7 @@
 
 Eigenprojekt aus der Ausbildung zum Elektroniker für Geräte und Systeme: ein tragbares Snake-Spiel mit 2,8"-Farbdisplay, Touch, Tastern, Ton und Highscore-Liste. Schaltplan, Platinenlayout und Firmware habe ich selbst entworfen.
 
-**Stand (November 2026):** Die Firmware läuft auf dem Fertigboard ESP32-2432S028R (ESP32, 2,8"-Touchdisplay, Verstärker und microSD auf einer Platine), siehe [Fertigboard](#fertigboard-esp32-2432s028r-november-2026). Davor lief sie auf einem Steckbrett-Aufbau mit ESP32-DevKit. Die eigene Platine ist entworfen, aber nie gefertigt worden; die Schaltpläne sind nicht auf dem Stand der Firmware, siehe [Bekannte Fehler](#bekannte-fehler).
+**Stand (November 2026):** Die Firmware läuft auf dem Fertigboard ESP32-2432S028R (ESP32, 2,8"-Touchdisplay, Verstärker und microSD auf einer Platine), siehe [Fertigboard](#fertigboard-esp32-2432s028r-november-2026). Davor lief sie auf einem Steckbrett-Aufbau mit ESP32-DevKit. Die eigene Platine ist entworfen, aber nie gefertigt worden; die Schaltpläne sind nicht auf dem Stand der Firmware, siehe [Bekannte Fehler](#bekannte-fehler-und-korrekturen).
 
 ## Hardware
 
@@ -40,7 +40,7 @@ lu = u;
 
 Der letzte Zustand wird gemerkt, ausgelöst wird nur beim Wechsel von 1 auf 0, also im Moment des Drückens (Taster aktiv LOW). Das entspricht dem `R_TRIG` aus der SPS-Programmierung, nur von Hand gebaut.
 
-Der Entwicklungsverlauf liegt in `01_Code/Versionen/`: Grundspiel, Animationen, Menü und Helligkeit, Ton, Highscore, Anpassung an ein anderes Display und zuletzt `Final_ESP32`. Dazu kommen Einzeltests in `01_Code/Testcodes/` und eine frühere Fassung für den Arduino Uno.
+Der Entwicklungsverlauf liegt in `01_Code/Versionen/`: Grundspiel, Animationen, Menü und Helligkeit, Ton, Highscore, Anpassung an ein anderes Display und zuletzt `Final_ESP32`. Die Stände in `Versionen/` sind unverändert geblieben, Korrekturen gibt es nur in `Final_ESP32` und in der Fertigboard-Fassung. Dazu kommen Einzeltests in `01_Code/Testcodes/` und eine frühere Fassung für den Arduino Uno.
 
 Steckbrett-Aufbau zum Nachbauen: [`04_Doku/Testaufbau.md`](04_Doku/Testaufbau.md). Pinbelegung und Abgleich mit den Schaltplänen: [`04_Doku/Pin_belegung.md`](04_Doku/Pin_belegung.md).
 
@@ -52,33 +52,39 @@ Statt den Steckbrett-Aufbau neu zu verdrahten, läuft die Firmware jetzt auf dem
 
 - Die Richtungstaster entfallen (ihre Pins sind auf dem Board belegt), gelenkt wird per Touch; Pause und Menü über die BOOT-Taste.
 - Ton über den Verstärker des Boards an GPIO 26: Sinus aus dem Kosinus-Generator des ESP32-DAC statt PWM-Rechteck – ein Rechteck kam am Verstärker nur als Knacken an. Lautstärke in vier Stufen.
-- Highscore im Flash (Preferences/NVS) statt auf SD-Karte; damit ist der SPI-Konflikt (Bekannte Fehler, Punkt 2) umgangen.
-- Startbild, RGB-LED (grün beim Apfel, rot bei Game Over), Touch-Abfrage auch während der Schrittpause, Menü-Tipp nur bei neuer Berührung (Punkt 6), volles Spielfeld = gewonnen (Punkt 5).
+- Highscore im Flash (Preferences/NVS) statt auf SD-Karte; damit ist der SPI-Konflikt (Bekannte Fehler, Punkt 8) umgangen.
+- Startbild, RGB-LED (grün beim Apfel, rot bei Game Over), Touch-Abfrage auch während der Schrittpause, Menü-Tipp nur bei neuer Berührung, volles Spielfeld = gewonnen.
 - Zwei Bauformen des Boards: nur Micro-USB (ILI9341) und Micro-USB + USB-C (ST7789, Farben invertiert, Compiler-Schalter `CYD_INVERT`).
 
 Flashen mit der Arduino IDE (Boardpaket 2.0.17 oder 3.x, `01_Code/User_Setup.h` in der TFT_eSPI-Bibliothek) oder mit PlatformIO (`platformio.ini` im Ordner, keine Bibliotheksdatei nötig). Beim Hochladen die BOOT-Taste gedrückt halten – der automatische Reset in den Download-Modus funktioniert bei diesem Board nicht.
 
 Jede geänderte Zeile gegenüber `Final_ESP32` steht in `01_Code/CYD_ESP32-2432S028R/README.md`.
 
-## Bekannte Fehler
-
-Gefunden bei einer Durchsicht von Code und Schaltplänen im September 2026. An der Hardware ist nichts davon nachgemessen.
+## Bekannte Fehler und Korrekturen
 
 ### Firmware
 
-1. **Array-Überlauf im Schlangen-Speicher (behoben).** `MAX_LEN` war als `uint8_t` deklariert. 20 × 15 = 300 passt da nicht hinein, der Wert wurde zu 44. Ab einer Länge von 45 Feldern schrieb das Spiel über das Array hinaus. Jetzt `uint16_t` mit Längenprüfung, auf der Hardware aber noch nicht getestet. In mehreren älteren Ständen unter `01_Code/Versionen/` steckt der Fehler noch.
-2. **SD-Karte und Touch teilen sich den VSPI-Controller**, aber mit unterschiedlichen Pins. Die zweite Initialisierung legt die Pins um. Zu erwarten ist, dass danach eines der beiden Geräte nicht zuverlässig arbeitet. Lösungswege stehen in `Pin_belegung.md`, Abschnitt 5. Auf dem Fertigboard umgangen: Der Highscore liegt dort im Flash.
-3. **Pause-Taster an GPIO 0.** Das ist ein Strapping-Pin: Ist der Taster beim Einschalten gedrückt, startet der ESP32 im Download-Modus.
-4. **Lautstärke über das Tastverhältnis.** Ein Piezo ist bei etwa 50 % Tastverhältnis (Wert ~128) am lautesten. Beim Maximalwert 255 liegt fast dauernd High an, der Ton wird leiser statt lauter. Auf dem Fertigboard nicht mehr relevant: Dort kommt der Ton als Sinus aus dem DAC, die Lautstärke ist die Amplitude.
-5. **Volles Spielfeld.** `spawnFood()` sucht so lange zufällig ein freies Feld, bis es eins findet. Ist das Feld komplett belegt, endet die Schleife nie. In der Fertigboard-Fassung behoben (volles Feld = gewonnen).
-6. **Touch im Menü ohne Flankenauswertung.** Ein Antippen kann Skin, Hintergrund oder Schwierigkeit mehrmals weiterschalten. In der Fertigboard-Fassung behoben.
+Behoben in `Final_ESP32` und in der Fertigboard-Fassung, Spiellogik zusätzlich am PC mit Testfällen geprüft:
 
-### Schaltpläne
+1. **Array-Überlauf im Schlangen-Speicher.** `MAX_LEN` war als `uint8_t` deklariert, 20 × 15 = 300 wurde dabei zu 44. Jetzt `uint16_t` mit Längenprüfung. In älteren Ständen unter `01_Code/Versionen/` steckt der Fehler noch.
+2. **Falsches Game Over am Schwanzende.** Zog der Kopf auf das Feld, das das Schwanzende im selben Schritt frei macht, zählte das als Selbstbiss. Jetzt wird das Schwanzende nur geprüft, wenn die Schlange gerade frisst.
+3. **Zweite schnelle Eingabe ging verloren.** Zwei Richtungswechsel innerhalb eines Schritts (z. B. hoch und gleich danach links) werden jetzt nacheinander ausgeführt. Umkehren in die eigene Richtung bleibt gesperrt.
+4. **Volles Spielfeld.** `spawnFood()` suchte endlos ein freies Feld. Jetzt endet das Spiel mit „YOU WIN“.
+5. **Touch im Menü ohne Flanke.** Ein Antippen schaltete Skin, Hintergrund oder Schwierigkeit mehrmals weiter. Jetzt zählt nur eine neue Berührung, die Schieber reagieren weiter beim Ziehen.
+6. **Kurze Tastendrücke gingen verloren.** Taster und Touch wurden nur einmal pro Schritt gelesen. Jetzt auch während der Schrittpause.
+7. **Lautstärke über das Tastverhältnis** (Steckbrett-Fassung). Ein Piezo ist bei 50 % Tastverhältnis am lautesten, darüber wird er leiser. Der Lautstärkeregler geht jetzt nur noch bis 50 %. Auf dem Fertigboard kommt der Ton als Sinus aus dem DAC.
 
-7. **Pinbelegung weicht in beiden Ständen von der Firmware ab.** Bei Stand A betrifft das Taster, Buzzer, Beleuchtung und SD-Karte, bei Stand B fast alle Signale ausser Display-Takt, Display-CS und dem rechten Taster. Tabellen in `Pin_belegung.md`, Abschnitt 6.
-8. **Stand A: Taster schalten gegen +5 V statt gegen GND.** Mit internem Pull-up ist der Eingang in Ruhe schon HIGH, ein Tastendruck würde nie erkannt. Ausserdem liegen 5 V über dem zulässigen Eingangspegel des ESP32 (etwa 3,6 V).
-9. **Stand A: Versorgung nicht angeschlossen.** Der Ausgang des 7805 (Netz `+5V/1`) führt nur zu C2, C5 und über R4 zum Gate von Q3. Drain und Source des P-MOSFET Q3 liegen beide am Netz `+5V`. Damit hat `+5V`, an dem ESP32 und Display hängen, keine Verbindung zur Batterie. Ein Versorgungssymbol am Netz `+5V` ist ausserdem mit „+3,3V“ beschriftet.
-10. **Beide Stände: Q2 (BD136, PNP) verkehrt herum.** Der Kollektor liegt an +5 V, der Emitter am LED-Anschluss des Displays. Für einen PNP-Schalter auf der Plusseite gehört der Emitter an +5 V. So arbeitet der Transistor im Inversbetrieb mit sehr kleiner Stromverstärkung.
-11. **Stand B: Spannungsteiler des Aufwärtswandlers nicht bemessen.** R7 und R8 haben den Wert „1“ (vermutlich Platzhalter, bei R4 bis R6 passt 1 Ω als Strommesswiderstand). Mit gleichen Werten liefert der MC34063 2,5 V statt 5 V (U = 1,25 V · (1 + R7/R8)). Für 5 V braucht es 3 : 1, z. B. 3,6 kΩ und 1,2 kΩ.
+Offen, nur beim Steckbrett-Aufbau:
 
-Vor einer Fertigung müsste der Schaltplan auf die Pinbelegung der Firmware gebracht, die Punkte 8 bis 11 korrigiert, die SPI-Aufteilung nach Punkt 2 festgelegt und der Pause-Taster auf einen anderen Pin gelegt werden.
+8. **SD-Karte und Touch teilen sich den VSPI-Controller**, aber mit unterschiedlichen Pins. Lösungswege in `04_Doku/Pin_belegung.md`, Abschnitt 5. Auf dem Fertigboard liegt der Highscore deshalb im Flash.
+9. **Pause-Taster an GPIO 0.** Strapping-Pin: Ist der Taster beim Einschalten gedrückt, startet der ESP32 im Download-Modus. Auf dem Fertigboard ist das die BOOT-Taste.
+
+### Schaltpläne (Entwurf, nicht gefertigt)
+
+Die eigene Platine wurde durch das Fertigboard ersetzt. Die Pläne bleiben als Entwurf im Repo, mit diesen offenen Fehlern:
+
+10. Die Pinbelegung weicht in beiden Ständen von der Firmware ab (Tabellen in `04_Doku/Pin_belegung.md`, Abschnitt 6).
+11. Stand A: Die Taster schalten gegen +5 V statt gegen GND, mit internem Pull-up würde kein Druck erkannt; 5 V liegen ausserdem über dem zulässigen Eingangspegel des ESP32.
+12. Stand A: Der Ausgang des 7805 erreicht das Netz `+5V` nicht, weil Drain und Source von Q3 beide an `+5V` liegen. Ein Versorgungssymbol an `+5V` ist mit „+3,3V“ beschriftet.
+13. Beide Stände: Q2 (BD136, PNP) ist verkehrt herum eingezeichnet, der Emitter gehört an +5 V.
+14. Stand B: R7 und R8 am MC34063 haben den Platzhalterwert „1“. Gleiche Werte ergeben 2,5 V statt 5 V (U = 1,25 V · (1 + R7/R8)), für 5 V z. B. 3,6 kΩ und 1,2 kΩ.
